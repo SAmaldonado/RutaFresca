@@ -11,6 +11,9 @@ import {
   CheckCircle2,
   RotateCcw,
   Ban,
+  ChevronRight,
+  ChevronLeft,
+  ChevronDown,
 } from "lucide-react";
 import { CHANNEL_LABELS, formatDateTimeCO } from "@/lib/format";
 
@@ -44,6 +47,8 @@ interface ConsentItem {
 export function VinculacionClient() {
   const router = useRouter();
   const [role, setRole] = useState<"BUYER" | "PRODUCER" | "TRANSPORTER">("PRODUCER");
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [showBaseline, setShowBaseline] = useState(false);
   const [zones, setZones] = useState<ZoneItem[]>([]);
   const [associations, setAssociations] = useState<AssocItem[]>([]);
   const [consents, setConsents] = useState<ConsentItem[]>([]);
@@ -115,8 +120,43 @@ export function VinculacionClient() {
     window.speechSynthesis.speak(utter);
   }
 
+  function goToStep(next: 1 | 2 | 3) {
+    setMessage(null);
+    if (next >= 2) {
+      if (!fullName.trim() || !phone.trim() || !email.trim() || !password.trim()) {
+        setMessage({
+          type: "err",
+          text: "Complete su nombre, teléfono/WhatsApp, correo y contraseña para continuar.",
+        });
+        return;
+      }
+    }
+    if (next === 3) {
+      if (role === "BUYER" && !orgName.trim()) {
+        setMessage({ type: "err", text: "Ingrese el nombre del comedor o establecimiento." });
+        return;
+      }
+      if (role === "PRODUCER" && (!farmName.trim() || !vereda.trim())) {
+        setMessage({ type: "err", text: "Ingrese el nombre de la finca y la vereda." });
+        return;
+      }
+      if (role === "TRANSPORTER" && !plateNumber.trim()) {
+        setMessage({ type: "err", text: "Ingrese la placa del vehículo." });
+        return;
+      }
+    }
+    setStep(next);
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!consentAccepted) {
+      setMessage({
+        type: "err",
+        text: "Marque la casilla de autorización Ley 1581 antes de completar el registro.",
+      });
+      return;
+    }
     setSubmitting(true);
     setMessage(null);
     try {
@@ -197,7 +237,7 @@ export function VinculacionClient() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">
-      {/* Left: Registration Wizard */}
+      {/* Left: Registration Wizard (3 progressive steps to reduce activation friction) */}
       <div className="rounded-2xl border border-rf-border bg-white p-6 shadow-card lg:col-span-7">
         <div className="grid grid-cols-3 gap-2">
           {[
@@ -211,7 +251,10 @@ export function VinculacionClient() {
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setRole(tab.key)}
+                onClick={() => {
+                  setRole(tab.key);
+                  setMessage(null);
+                }}
                 className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold transition ${
                   active
                     ? "border-rf-green bg-rf-green text-white"
@@ -225,9 +268,35 @@ export function VinculacionClient() {
           })}
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-          {/* Basic info */}
-          <div className="grid gap-3 sm:grid-cols-2">
+        {/* 3-step progress indicator */}
+        <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-rf-bg p-1.5 text-[11px] font-semibold">
+          {[
+            { num: 1 as const, label: "1. Datos básicos" },
+            { num: 2 as const, label: "2. Perfil operativo" },
+            { num: 3 as const, label: "3. Privacidad Ley 1581" },
+          ].map((s) => (
+            <button
+              key={s.num}
+              type="button"
+              onClick={() => (s.num < step ? setStep(s.num) : goToStep(s.num))}
+              className={`rounded-lg px-2.5 py-2 text-center transition ${
+                step === s.num
+                  ? "bg-white text-rf-green-dark shadow-sm"
+                  : step > s.num
+                  ? "text-rf-green-dark hover:bg-white/60"
+                  : "text-slate-500 hover:bg-white/40"
+              }`}
+            >
+              {step > s.num ? `✓ ${s.label}` : s.label}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-5">
+          {/* STEP 1: Basic info */}
+          {step === 1 && (
+            <div className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-semibold text-rf-graphite">
                 Nombre completo
@@ -278,13 +347,28 @@ export function VinculacionClient() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-rf-border px-3 py-2 text-sm outline-none focus:border-rf-green"
+              className="mt-1 w-full rounded-xl border border-rf-border px-3 py-2 text-sm outline-none focus:border-rf-green"
               />
             </div>
           </div>
 
-          {/* Buyer specific */}
-          {role === "BUYER" && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => goToStep(2)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-rf-green px-5 py-2.5 text-xs font-bold text-white hover:bg-rf-green-dark"
+            >
+              Continuar al perfil operativo
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+          )}
+
+          {/* STEP 2: Role specific */}
+          {step === 2 && (
+            <div className="space-y-4">
+              {role === "BUYER" && (
             <div className="space-y-3 rounded-xl border border-rf-border bg-rf-bg/60 p-4">
               <div className="text-xs font-bold uppercase tracking-wider text-rf-green-dark">
                 Perfil del comedor institucional (Piloto 4 semanas · 0 % comisión)
@@ -421,61 +505,75 @@ export function VinculacionClient() {
                 </div>
               </div>
 
-              {/* Encuesta de Línea Base Digital (Fase 1 / Riesgo #2 Exclusión Digital) */}
+              {/* Encuesta de Línea Base Digital (colapsable para reducir carga cognitiva) */}
               <div className="border-t border-rf-border pt-3">
-                <div className="text-xs font-bold text-rf-graphite">
-                  Línea base digital de la finca (para atenderle por el canal que prefiera sin excluirle)
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-                  {[
-                    { label: "Tiene celular", val: hasPhone, set: setHasPhone },
-                    { label: "Es smartphone", val: isSmartphone, set: setIsSmartphone },
-                    { label: "Tiene plan de datos", val: hasMobileData, set: setHasMobileData },
-                    { label: "Hay señal en la finca", val: hasFarmSignal, set: setHasFarmSignal },
-                    { label: "Usa WhatsApp", val: usesWhatsapp, set: setUsesWhatsapp },
-                  ].map((cb) => (
-                    <label
-                      key={cb.label}
-                      className="flex items-center gap-2 rounded-lg border border-rf-border bg-white px-2.5 py-2"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={cb.val}
-                        onChange={(e) => cb.set(e.target.checked)}
-                        className="accent-rf-green"
-                      />
-                      <span>{cb.label}</span>
-                    </label>
-                  ))}
-                </div>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-semibold">
-                      ¿Quién maneja el teléfono en el hogar?
-                    </label>
-                    <input
-                      value={phoneHandlerInHome}
-                      onChange={(e) => setPhoneHandlerInHome(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-rf-border bg-white px-3 py-1.5 text-sm"
-                    />
+                <button
+                  type="button"
+                  onClick={() => setShowBaseline((v) => !v)}
+                  className="flex w-full items-center justify-between rounded-xl border border-rf-border bg-white px-3 py-2 text-left text-xs font-bold text-rf-graphite hover:bg-rf-green-soft/40"
+                >
+                  <span>
+                    Línea base digital ({CHANNEL_LABELS[primaryChannel] || primaryChannel} ·{" "}
+                    {showBaseline ? "ocultar detalles" : "ajustar conectividad opcional"})
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition ${showBaseline ? "rotate-180" : ""}`}
+                  />
+                </button>
+                {showBaseline && (
+                  <div className="mt-3 space-y-3">
+                    <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+                      {[
+                        { label: "Tiene celular", val: hasPhone, set: setHasPhone },
+                        { label: "Es smartphone", val: isSmartphone, set: setIsSmartphone },
+                        { label: "Tiene plan de datos", val: hasMobileData, set: setHasMobileData },
+                        { label: "Hay señal en la finca", val: hasFarmSignal, set: setHasFarmSignal },
+                        { label: "Usa WhatsApp", val: usesWhatsapp, set: setUsesWhatsapp },
+                      ].map((cb) => (
+                        <label
+                          key={cb.label}
+                          className="flex items-center gap-2 rounded-lg border border-rf-border bg-white px-2.5 py-2"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={cb.val}
+                            onChange={(e) => cb.set(e.target.checked)}
+                            className="accent-rf-green"
+                          />
+                          <span>{cb.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="block text-xs font-semibold">
+                          ¿Quién maneja el teléfono en el hogar?
+                        </label>
+                        <input
+                          value={phoneHandlerInHome}
+                          onChange={(e) => setPhoneHandlerInHome(e.target.value)}
+                          className="mt-1 w-full rounded-xl border border-rf-border bg-white px-3 py-1.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold">
+                          Canal preferido para confirmar pedidos
+                        </label>
+                        <select
+                          value={primaryChannel}
+                          onChange={(e) => setPrimaryChannel(e.target.value)}
+                          className="mt-1 w-full rounded-xl border border-rf-border bg-white px-3 py-1.5 text-sm"
+                        >
+                          <option value="WHATSAPP_AUDIO">WhatsApp con notas de voz</option>
+                          <option value="WHATSAPP_TEXT">WhatsApp escrito</option>
+                          <option value="PHONE_CALL">Llamada telefónica</option>
+                          <option value="ACOPIO_PAPER">Boleta impresa en punto físico</option>
+                          <option value="WEB">Aplicación web</option>
+                        </select>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold">
-                      Canal preferido para confirmar pedidos
-                    </label>
-                    <select
-                      value={primaryChannel}
-                      onChange={(e) => setPrimaryChannel(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-rf-border bg-white px-3 py-1.5 text-sm"
-                    >
-                      <option value="WHATSAPP_AUDIO">WhatsApp con notas de voz</option>
-                      <option value="WHATSAPP_TEXT">WhatsApp escrito</option>
-                      <option value="PHONE_CALL">Llamada telefónica</option>
-                      <option value="ACOPIO_PAPER">Boleta impresa en punto físico</option>
-                      <option value="WEB">Aplicación web</option>
-                    </select>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           )}
@@ -557,8 +655,39 @@ export function VinculacionClient() {
             </div>
           )}
 
-          {/* Ley 1581 de 2012 Consent Block */}
-          <div className="rounded-xl border-2 border-rf-green/40 bg-rf-green-soft/60 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-rf-border px-4 py-2 text-xs font-semibold text-rf-graphite hover:bg-rf-bg"
+                >
+                  <ChevronLeft className="h-4 w-4" /> Volver
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToStep(3)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-rf-green px-5 py-2.5 text-xs font-bold text-white hover:bg-rf-green-dark"
+                >
+                  Continuar a privacidad Ley 1581
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: Ley 1581 de 2012 Consent Block & Confirm */}
+          {step === 3 && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-rf-border bg-rf-bg/60 p-3 text-xs text-slate-600">
+                <strong className="text-rf-graphite">Resumen:</strong> {fullName} ({phone}) ·{" "}
+                {role === "BUYER"
+                  ? `Comedor: ${orgName}`
+                  : role === "PRODUCER"
+                  ? `Finca: ${farmName} (${vereda})`
+                  : `Vehículo placa ${plateNumber}`}
+              </div>
+
+              <div className="rounded-xl border-2 border-rf-green/40 bg-rf-green-soft/60 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold text-rf-graphite">
                 <ShieldCheck className="h-4 w-4 text-rf-green" />
@@ -606,6 +735,13 @@ export function VinculacionClient() {
               </label>
             </div>
           </div>
+              {!consentAccepted && (
+                <p className="text-[11px] font-medium text-amber-700">
+                  Marque la casilla «Sí, comprendo y autorizo...» para habilitar el envío.
+                </p>
+              )}
+            </div>
+          )}
 
           {message && (
             <div
@@ -619,19 +755,30 @@ export function VinculacionClient() {
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rf-green px-5 py-3 text-sm font-bold text-white hover:bg-rf-green-dark disabled:opacity-60"
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            {submitting ? "Registrando..." : "Completar vinculación con respaldo Ley 1581"}
-          </button>
+          {step === 3 && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="inline-flex items-center gap-1 rounded-xl border border-rf-border px-4 py-3 text-xs font-semibold text-rf-graphite hover:bg-rf-bg"
+              >
+                <ChevronLeft className="h-4 w-4" /> Volver
+              </button>
+              <button
+                type="submit"
+                disabled={submitting || !consentAccepted}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-rf-green px-5 py-3 text-sm font-bold text-white hover:bg-rf-green-dark disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                {submitting ? "Registrando..." : "Completar vinculación con respaldo Ley 1581"}
+              </button>
+            </div>
+          )}
         </form>
       </div>
 
       {/* Right: Ley 1581 Audit & Revocation Console */}
-      <div className="rounded-2xl border border-rf-border bg-white p-6 shadow-card lg:col-span-5">
+      <div id="privacidad" className="rounded-2xl border border-rf-border bg-white p-6 shadow-card lg:col-span-5">
         <h2 className="font-display text-lg font-bold text-rf-graphite">
           Bitácora auditable de consentimientos (Ley 1581)
         </h2>

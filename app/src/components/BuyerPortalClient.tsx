@@ -13,6 +13,7 @@ import {
   Download,
   Plus,
   AlertTriangle,
+  Search,
 } from "lucide-react";
 import {
   formatCOP,
@@ -146,6 +147,17 @@ export function BuyerPortalClient() {
   );
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [catalogFilter, setCatalogFilter] = useState<"ALL" | "FUNCTIONAL" | "IN_CART">("ALL");
+  const [confirmedOrder, setConfirmedOrder] = useState<{
+    orderCode: string;
+    deliveryDate: string;
+    commitmentType: "PARTIAL" | "FULL";
+    totalKg: number;
+    totalCop: number;
+    savingsCop: number;
+    itemCount: number;
+  } | null>(null);
 
   // Reception modal state
   const [receivingOrder, setReceivingOrder] = useState<OrderRecord | null>(null);
@@ -296,7 +308,17 @@ export function BuyerPortalClient() {
         setFeedback({ type: "err", text: json.error || "No fue posible crear el pedido." });
         return;
       }
+      const snapshot = {
+        orderCode: json.order.orderCode as string,
+        deliveryDate,
+        commitmentType,
+        totalKg: cartSummary.totalKg,
+        totalCop: cartSummary.total,
+        savingsCop: cartSummary.savings,
+        itemCount: cartSummary.count,
+      };
       setCart({});
+      setConfirmedOrder(snapshot);
       setFeedback({
         type: "ok",
         text: `Pedido ${json.order.orderCode} registrado (${
@@ -304,7 +326,6 @@ export function BuyerPortalClient() {
         }).`,
       });
       await loadDashboard(data.buyerOrg.id);
-      setTab("ORDERS");
     } finally {
       setSubmitting(false);
     }
@@ -387,6 +408,17 @@ export function BuyerPortalClient() {
   const allLots = data.orders.flatMap((o) =>
     o.lots.map((l) => ({ ...l, orderCode: o.orderCode, deliveryWeek: o.deliveryWeek }))
   );
+
+  const filteredCatalog = data.catalog.filter((item) => {
+    const matchesSearch =
+      !searchQuery.trim() ||
+      item.name.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
+      item.category.toLowerCase().includes(searchQuery.trim().toLowerCase());
+    if (!matchesSearch) return false;
+    if (catalogFilter === "FUNCTIONAL") return item.supportsFunctionalQuality;
+    if (catalogFilter === "IN_CART") return (cart[item.productId]?.kg ?? 0) > 0;
+    return true;
+  });
 
   return (
     <div className="space-y-6">
@@ -548,8 +580,47 @@ export function BuyerPortalClient() {
               </button>
             </div>
 
+            {/* Catalog search & quick filters */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rf-border bg-white p-3 shadow-card">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Buscar papa, tomate, cebolla, fruta..."
+                  className="w-full rounded-xl border border-rf-border bg-rf-bg/50 py-2 pl-9 pr-3 text-xs outline-none focus:border-rf-green focus:bg-white"
+                />
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { key: "ALL" as const, label: `Todos (${data.catalog.length})` },
+                  { key: "FUNCTIONAL" as const, label: "Calidad Funcional (-20 %)" },
+                  { key: "IN_CART" as const, label: `En mi pedido (${cartSummary.count})` },
+                ].map((f) => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    onClick={() => setCatalogFilter(f.key)}
+                    className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                      catalogFilter === f.key
+                        ? "bg-rf-graphite text-white"
+                        : "bg-rf-bg text-slate-600 hover:bg-rf-green-soft"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="grid gap-3 sm:grid-cols-2">
-              {data.catalog.map((item) => {
+              {filteredCatalog.length === 0 && (
+                <div className="col-span-full rounded-2xl border border-rf-border bg-white p-6 text-center text-xs text-slate-500">
+                  No hay productos que coincidan con «{searchQuery}» en este filtro.
+                </div>
+              )}
+              {filteredCatalog.map((item) => {
                 const entry = cart[item.productId] ?? { kg: 0, qualityGrade: "STANDARD" as const };
                 const isFunc = entry.qualityGrade === "FUNCTIONAL";
                 const activePrice = isFunc
@@ -1089,6 +1160,112 @@ export function BuyerPortalClient() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* MOBILE STICKY CONVERSION BAR */}
+      {tab === "NEW_ORDER" && cartSummary.totalKg > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-rf-border bg-white/95 px-4 py-3 shadow-2xl backdrop-blur lg:hidden">
+          <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-bold text-rf-graphite tabular-nums">
+                {cartSummary.count} ítems · {formatKg(cartSummary.totalKg)}
+              </div>
+              <div className="text-xs font-bold text-rf-green-dark tabular-nums">
+                {formatCOP(cartSummary.total)}
+                {cartSummary.savings > 0 && ` (ahorra ${formatCOP(cartSummary.savings)})`}
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={submitOrder}
+              className="rounded-xl bg-rf-green px-4 py-2.5 text-xs font-bold text-white shadow hover:bg-rf-green-dark disabled:opacity-50"
+            >
+              {submitting ? "Confirmando..." : "Confirmar pedido"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ORDER CONFIRMATION MODAL */}
+      {confirmedOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rf-green-soft text-rf-green">
+                <CheckCircle2 className="h-6 w-6" />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-rf-green-dark">
+                  Confirmación de compra semanal
+                </div>
+                <h3 className="font-display text-lg font-bold text-rf-graphite">
+                  Pedido {confirmedOrder.orderCode} registrado
+                </h3>
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-2 rounded-xl border border-rf-border bg-rf-bg/60 p-4 text-xs">
+              <div className="flex justify-between">
+                <span className="text-slate-600">Tipo de confirmación</span>
+                <span className="font-bold text-rf-graphite">
+                  {confirmedOrder.commitmentType === "PARTIAL"
+                    ? "Parcial flexible (±15 %)"
+                    : "Total en firme"}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600">Fecha de entrega</span>
+                <span className="font-bold text-rf-graphite">
+                  {formatDateCO(confirmedOrder.deliveryDate)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600">Volumen confirmado</span>
+                <span className="font-bold tabular-nums text-rf-graphite">
+                  {confirmedOrder.itemCount} productos · {formatKg(confirmedOrder.totalKg)}
+                </span>
+              </div>
+              {confirmedOrder.savingsCop > 0 && (
+                <div className="flex justify-between text-rf-green-dark">
+                  <span>Ahorro Calidad Funcional</span>
+                  <span className="font-bold tabular-nums">
+                    -{formatCOP(confirmedOrder.savingsCop)}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-rf-border pt-2 text-sm font-bold text-rf-graphite">
+                <span>Total estimado (0 % comisión piloto)</span>
+                <span className="tabular-nums">{formatCOP(confirmedOrder.totalCop)}</span>
+              </div>
+            </div>
+
+            <p className="mt-3 text-[11px] leading-relaxed text-slate-600">
+              Su pedido ya entró a programación de cosecha en Cundinamarca/Boyacá con garantía de
+              reposición automática ante faltantes.
+            </p>
+
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmedOrder(null);
+                  setTab("ORDERS");
+                }}
+                className="flex-1 rounded-xl bg-rf-green py-2.5 text-xs font-bold text-white hover:bg-rf-green-dark"
+              >
+                Ver en Mis pedidos
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmedOrder(null)}
+                className="rounded-xl border border-rf-border px-4 py-2.5 text-xs font-semibold text-rf-graphite hover:bg-rf-bg"
+              >
+                Seguir en catálogo
+              </button>
+            </div>
           </div>
         </div>
       )}

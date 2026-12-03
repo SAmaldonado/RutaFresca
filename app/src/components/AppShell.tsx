@@ -281,6 +281,28 @@ export function AppShell({ children, activeUser, title, subtitle }: AppShellProp
         )}
         {children}
       </main>
+
+      {/* Compact Global Support & Privacy Footer */}
+      <footer className="no-print border-t border-rf-border bg-white/80 py-4 text-xs text-slate-500">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6">
+          <span>
+            <strong className="text-rf-graphite">Ruta Fresca</strong> · Mesa de atención y
+            novedades: <span className="font-semibold text-rf-green-dark">+57 310 555 0140</span> ·{" "}
+            soporte.comedores@rutafresca.co
+          </span>
+          <div className="flex items-center gap-4">
+            <Link href="/#contacto" className="font-medium hover:text-rf-graphite hover:underline">
+              Contacto y atención
+            </Link>
+            <Link
+              href="/vinculacion#privacidad"
+              className="font-medium hover:text-rf-graphite hover:underline"
+            >
+              Privacidad Ley 1581
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

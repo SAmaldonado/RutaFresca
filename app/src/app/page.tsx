@@ -11,6 +11,9 @@ import {
   FileText,
   MessageCircle,
   MapPin,
+  PhoneCall,
+  Headphones,
+  Layers,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentSession } from "@/lib/auth";
@@ -322,6 +325,158 @@ export default async function HomePage() {
               </Link>
             );
           })}
+        </div>
+      </section>
+
+      {/* MVP Scope Definition */}
+      <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6">
+        <div className="rounded-2xl border border-rf-border bg-white p-6 shadow-card sm:p-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rf-green">
+                <Layers className="h-3.5 w-3.5" />
+                Definición del MVP · Primera Versión Piloto
+              </span>
+              <h2 className="mt-1 font-display text-2xl font-bold text-rf-graphite">
+                Funcionalidades indispensables activas hoy
+              </h2>
+            </div>
+            <Link
+              href="/vinculacion"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-rf-green px-4 py-2 text-xs font-bold text-white hover:bg-rf-green-dark"
+            >
+              Vincular mi comedor o finca
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            <div className="rounded-xl border border-rf-border bg-rf-bg/60 p-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-rf-green-dark">
+                1. Demanda y Conversión
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                Catálogo con precios pactados por ciclo, pedido semanal total o parcial, opción de{" "}
+                <strong>Calidad Funcional (-20 %)</strong>, confirmación inmediata y reposición
+                garantizada ante faltantes.
+              </p>
+            </div>
+            <div className="rounded-xl border border-rf-border bg-rf-bg/60 p-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-rf-green-dark">
+                2. Campo y Acopio Offline
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                Confirmación por WhatsApp, nota de voz o boleta impresa (Ley 527), pesaje en
+                vereda sin conexión (<strong>IndexedDB</strong>), códigos de lote QR y liquidación
+                transparente.
+              </p>
+            </div>
+            <div className="rounded-xl border border-rf-border bg-rf-bg/60 p-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-rf-green-dark">
+                3. Ruta, Trazabilidad y Datos
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                Rutas compartidas con tarifa pactada antes de salir, <strong>Certificado PDF Ley
+                2046</strong> por lote y autorización de datos <strong>Ley 1581</strong> revocable
+                en un clic.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Contact, Support & Privacy */}
+      <section id="contacto" className="border-t border-rf-border bg-white py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="grid gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rf-green">
+                <Headphones className="h-3.5 w-3.5" />
+                Contacto y Atención
+              </span>
+              <h2 className="mt-1 font-display text-2xl font-bold text-rf-graphite">
+                Acompañamiento directo en campo y cocina
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                Operamos con mesa de atención rápida para resolver novedades de entrega en menos de
+                30 minutos y atención asistida por voz o punto físico para productores sin
+                smartphone.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  href="/vinculacion#privacidad"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rf-border bg-rf-bg px-3.5 py-2 text-xs font-bold text-rf-graphite hover:bg-rf-green-soft"
+                >
+                  <ShieldCheck className="h-4 w-4 text-rf-green" />
+                  Privacidad y Ley 1581 (Consultar / Revocar)
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3 lg:col-span-7">
+              <div className="rounded-2xl border border-rf-border bg-rf-bg/50 p-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-rf-graphite">
+                  <Building2 className="h-4 w-4 text-rf-green" />
+                  Comedores y Compradores
+                </div>
+                <p className="mt-2 text-xs text-slate-600">
+                  Lun–Sáb · 5:30 a. m. – 6:00 p. m.
+                </p>
+                <p className="mt-1 text-xs font-semibold text-rf-graphite">
+                  soporte.comedores@rutafresca.co
+                </p>
+                <p className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-rf-green-dark">
+                  <PhoneCall className="h-3.5 w-3.5" /> +57 310 555 0140
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-rf-border bg-rf-bg/50 p-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-rf-graphite">
+                  <MessageCircle className="h-4 w-4 text-rf-green" />
+                  Productores y Acopios
+                </div>
+                <p className="mt-2 text-xs text-slate-600">
+                  WhatsApp notas de voz · Llamada · Salón comunal Ventaquemada / Choachí
+                </p>
+                <p className="mt-1 text-xs font-bold text-rf-green-dark">
+                  +57 311 555 0182 (Voz y texto)
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-rf-border bg-rf-bg/50 p-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-rf-graphite">
+                  <Truck className="h-4 w-4 text-rf-green" />
+                  Rutas y Novedades
+                </div>
+                <p className="mt-2 text-xs text-slate-600">
+                  Torre de Control en ventana de entrega (SLA &lt; 30 min)
+                </p>
+                <p className="mt-1 text-xs font-semibold text-rf-graphite">
+                  despachos@rutafresca.co
+                </p>
+                <p className="mt-1 text-xs font-bold text-rf-green-dark">
+                  +57 312 555 0199
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-rf-border pt-6 text-xs text-slate-500">
+            <span>
+              <strong>Ruta Fresca</strong> · Corredor Cundinamarca y Boyacá → Bogotá (Chapinero–Teusaquillo)
+            </span>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link href="/vinculacion" className="hover:text-rf-graphite hover:underline">
+                Vincularme al piloto
+              </Link>
+              <Link href="/vinculacion#privacidad" className="hover:text-rf-graphite hover:underline">
+                Política de datos Ley 1581
+              </Link>
+              <Link href="/login" className="hover:text-rf-graphite hover:underline">
+                Ingresar por rol
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
     </div>

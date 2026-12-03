@@ -162,6 +162,34 @@ El tablero en `/operaciones` responde de forma viva a las **5 preguntas analíti
 
 ---
 
+## 🧪 Auditoría UX/Funcional y Validación del Prototipo (Sección 5.1)
+
+> **Nota metodológica:** Los hallazgos y ajustes registrados a continuación corresponden a una **auditoría heurística de UX/UI y verificación técnica/funcional** realizada sobre los componentes de interfaz, rutas SSR y endpoints del prototipo frente a los requisitos de la **Parte III (Sección 5)**. La **validación empírica con mínimo cinco usuarios potenciales reales** (navegación, comprensión de la propuesta, percepción del diseño e intención de uso) permanece pendiente por ejecutar con participantes humanos.
+
+### Hallazgos de auditoría y ajustes aplicados en el prototipo
+
+| Hallazgo | Problema identificado | Ajuste implementado |
+|---|---|---|
+| **Sin canales explícitos de contacto, atención ni acceso rápido a privacidad desde `/` y portales** | La portada (`app/src/app/page.tsx`) finalizaba en las tarjetas de módulos sin pie de página ni canales de soporte; desde `AppShell` tampoco existía acceso directo a atención o consulta de datos Ley 1581. | Se añadió la sección **Contacto y Atención** en `/` (líneas diferenciadas para comedores, productores por WhatsApp/voz y rutas con SLA < 30 min), acceso a `/vinculacion#privacidad` y pie de página global en `app/src/components/AppShell.tsx`. |
+| **Fricción de activación en registro/vinculación (`/vinculacion`)** | El formulario en `app/src/components/VinculacionClient.tsx` desplegaba ~15–19 campos y casillas en un solo bloque vertical (especialmente en el rol Productor con la línea base digital) y no guiaba visualmente el requisito de autorización Ley 1581 antes de enviar. | Se rediseñó en un asistente progresivo de **3 pasos** (*1. Datos básicos → 2. Perfil operativo → 3. Privacidad Ley 1581*), con línea base digital colapsable preconfigurada, validación por paso, ayuda contextual de consentimiento y ancla `#privacidad`. |
+| **Baja visibilidad del CTA en móvil, catálogo sin filtros y confirmación de compra poco prominente (`/comprador`)** | En `app/src/components/BuyerPortalClient.tsx`, los 14 productos carecían de buscador/filtros, en móvil el botón *Confirmar pedido semanal* quedaba al final del scroll y el envío mostraba solo un banner breve de texto. | Se incorporó buscador y filtros rápidos (*Todos / Calidad Funcional / En mi pedido*), barra inferior fija en móvil cuando hay kilos cargados y un **modal de confirmación de compra semanal** con código de orden, volumen, ahorro funcional y garantía de reposición. |
+| **Alcance del MVP implícito en la pantalla inicial (`/`)** | Aunque los 6 módulos estaban operativos, un evaluador no visualizaba de forma explícita qué funcionalidades conforman la primera versión indispensable (MVP) del piloto. | Se añadió el bloque **Definición del MVP · Primera Versión Piloto** en `app/src/app/page.tsx` resumiendo los 3 pilares activos hoy en el piloto Chapinero–Teusaquillo. |
+| **Limitación técnica observada en verificación local en Windows** | La conexión en vivo vía Chrome DevTools MCP no estuvo disponible sin depuración remota activa, y `app/tests/e2e/full-cycle.mjs` arrojó `spawn npx ENOENT` en Windows por invocar `npx` sin shell. | Se verificó `tsc --noEmit`, `vitest run` (11/11 pruebas unitarias y PDFs), `next build` (26 rutas) y respuesta `200 OK` directa sobre las 8 páginas SSR, 6 APIs de tablero/vinculación y 4 PDFs binarios en `next start`. |
+
+### Registro pendiente: pruebas de usabilidad con ≥ 5 usuarios potenciales
+
+Para completar el requisito empírico del numeral **5.1**, se deja la matriz lista para consignar las sesiones con al menos 5 usuarios potenciales (p. ej. 2 compradores institucionales, 2 productores y 1 transportador):
+
+| # | Perfil / Rol | Tareas evaluadas | Comprensión de propuesta y navegación | Dificultades / Hallazgos | Percepción de diseño e intención de uso | Ajuste realizado o propuesto |
+|---|---|---|---|---|---|---|
+| 1 | *Pendiente* | — | — | — | — | — |
+| 2 | *Pendiente* | — | — | — | — | — |
+| 3 | *Pendiente* | — | — | — | — | — |
+| 4 | *Pendiente* | — | — | — | — | — |
+| 5 | *Pendiente* | — | — | — | — | — |
+
+---
+
 ## 🚀 Instalación y Arranque Rápido
 
 ### Requisitos previos
